@@ -1,0 +1,147 @@
+.task-card {
+  display: grid;
+  gap: 18px;
+  padding: 22px 22px 18px;
+  border-radius: 26px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.task-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+.task-card-top {
+  display: grid;
+  gap: 18px;
+}
+
+.task-copy {
+  display: grid;
+  gap: 12px;
+}
+
+.task-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.priority-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: var(--muted-bg);
+  color: var(--text-muted);
+}
+
+.priority-high {
+  color: #b91c1c;
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.priority-medium {
+  color: #b45309;
+  background: rgba(251, 191, 36, 0.15);
+}
+
+.priority-low {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.drag-handle {
+  border: none;
+  background: var(--muted-bg);
+  border-radius: 999px;
+  padding: 12px 14px;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.drag-handle:hover {
+  color: var(--text);
+}
+
+.task-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.task-card p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.task-details {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.task-details p {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.task-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toggle-button {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--muted-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.toggle-button.completed {
+  border-color: var(--success);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.toggle-icon {
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.toggle-button.completed .toggle-icon {
+  color: var(--success);
+}
+
+.task-actions .ghost-btn {
+  flex: 1 1 0;
+}
+
+.task-completed h3,
+.task-completed p {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.task-completed .priority-chip {
+  opacity: 0.8;
+}
