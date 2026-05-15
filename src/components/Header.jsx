@@ -7,7 +7,8 @@ export default function Header({ theme, onThemeToggle, progress, completedCount,
         <p className="eyebrow">Daily focus board</p>
         <h1>Todo list By Prem Kumar</h1>
         <p className="hero-copy">
-          Track tasks with priorities, due dates, and drag-and-drop ordering in a soft yet powerful workspace.
+          Track tasks with prio
+          rities, due dates, and drag-and-drop ordering in a soft yet powerful workspace.
         </p>
       </div>
 

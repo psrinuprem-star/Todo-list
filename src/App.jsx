@@ -22,6 +22,15 @@ import TaskForm from './components/TaskForm.jsx'
 import TaskCard from './components/TaskCard.jsx'
 import FilterBar from './components/FilterBar.jsx'
 import EmptyState from './components/EmptyState.jsx'
+import {
+  getTasks,
+  createTask,
+  updateTask,
+  toggleTaskCompletion,
+  reorderTasks,
+  deleteTask,
+  clearCompletedTasks,
+} from './services/taskApi.js'
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -30,19 +39,11 @@ const FILTERS = [
 ]
 
 const STORAGE_KEYS = {
-  tasks: 'todo_tasks_v2',
   theme: 'todo_theme',
 }
 
 function App() {
-  const [tasks, setTasks] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.tasks)
-      return saved ? JSON.parse(saved) : []
-    } catch (error) {
-      return []
-    }
-  })
+  const [tasks, setTasks] = useState([])
   const [filter, setFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [editTask, setEditTask] = useState(null)
@@ -69,8 +70,21 @@ function App() {
   }, [])
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks))
-  }, [tasks])
+    async function loadTasks() {
+      try {
+        const response = await getTasks({ status: 'all', search: '' })
+        setTasks(response || [])
+      } catch (error) {
+        toast.error('Unable to load tasks from the backend', {
+          theme: theme === 'dark' ? 'dark' : 'light',
+        })
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadTasks()
+  }, [theme])
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.theme, theme)
@@ -124,7 +138,7 @@ function App() {
 
   const progress = tasks.length ? Math.round((completedTasks / tasks.length) * 100) : 0
 
-  const handleSaveTask = (payload) => {
+  const handleSaveTask = async (payload) => {
     const title = payload.title.trim()
 
     if (!title) {
@@ -133,40 +147,38 @@ function App() {
     }
 
     if (editTask) {
-      setTasks((currentTasks) =>
-        currentTasks.map((task) =>
-          task.id === editTask.id
-            ? {
-                ...task,
-                title,
-                description: payload.description.trim(),
-                dueDate: payload.dueDate,
-                priority: payload.priority,
-                updatedAt: new Date().toISOString(),
-              }
-            : task,
-        ),
-      )
-      toast.success('Task updated', { theme: theme === 'dark' ? 'dark' : 'light' })
-      setEditTask(null)
+      try {
+        const updated = await updateTask(editTask.id, {
+          title,
+          description: payload.description.trim(),
+          dueDate: payload.dueDate,
+          priority: payload.priority,
+        })
+
+        setTasks((currentTasks) =>
+          currentTasks.map((task) => (task.id === updated.id ? updated : task)),
+        )
+        toast.success('Task updated', { theme: theme === 'dark' ? 'dark' : 'light' })
+        setEditTask(null)
+      } catch (error) {
+        toast.error('Unable to update task', { theme: theme === 'dark' ? 'dark' : 'light' })
+      }
+
       return
     }
 
-    const newTask = {
-      id:
-        typeof crypto !== 'undefined' && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      title,
-      description: payload.description.trim(),
-      dueDate: payload.dueDate,
-      priority: payload.priority,
-      completed: false,
-      createdAt: new Date().toISOString(),
+    try {
+      const created = await createTask({
+        title,
+        description: payload.description.trim(),
+        dueDate: payload.dueDate,
+        priority: payload.priority,
+      })
+      setTasks((currentTasks) => [created, ...currentTasks])
+      toast.success('Task added', { theme: theme === 'dark' ? 'dark' : 'light' })
+    } catch (error) {
+      toast.error('Unable to save task', { theme: theme === 'dark' ? 'dark' : 'light' })
     }
-
-    setTasks((currentTasks) => [newTask, ...currentTasks])
-    toast.success('Task added', { theme: theme === 'dark' ? 'dark' : 'light' })
   }
 
   const handleEditTask = (task) => {
@@ -174,21 +186,18 @@ function App() {
     titleInputRef.current?.focus()
   }
 
-  const handleToggleComplete = (taskId) => {
-    setTasks((currentTasks) =>
-      currentTasks.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              completed: !task.completed,
-              updatedAt: new Date().toISOString(),
-            }
-          : task,
-      ),
-    )
+  const handleToggleComplete = async (taskId) => {
+    try {
+      const updated = await toggleTaskCompletion(taskId)
+      setTasks((currentTasks) =>
+        currentTasks.map((task) => (task.id === updated.id ? updated : task)),
+      )
+    } catch (error) {
+      toast.error('Unable to update task status', { theme: theme === 'dark' ? 'dark' : 'light' })
+    }
   }
 
-  const handleDeleteTask = (taskId) => {
+  const handleDeleteTask = async (taskId) => {
     const task = tasks.find((item) => item.id === taskId)
     if (!task) {
       return
@@ -199,18 +208,29 @@ function App() {
       return
     }
 
-    setTasks((currentTasks) => currentTasks.filter((task) => task.id !== taskId))
-    toast.info('Task deleted', { theme: theme === 'dark' ? 'dark' : 'light' })
+    try {
+      await deleteTask(taskId)
+      setTasks((currentTasks) => currentTasks.filter((task) => task.id !== taskId))
+      toast.info('Task deleted', { theme: theme === 'dark' ? 'dark' : 'light' })
+    } catch (error) {
+      toast.error('Unable to delete task', { theme: theme === 'dark' ? 'dark' : 'light' })
+    }
   }
 
-  const handleClearCompleted = () => {
+  const handleClearCompleted = async () => {
     const completedCount = tasks.filter((task) => task.completed).length
     if (!completedCount) {
       toast.info('No completed tasks to clear', { theme: theme === 'dark' ? 'dark' : 'light' })
       return
     }
-    setTasks((currentTasks) => currentTasks.filter((task) => !task.completed))
-    toast.success('Completed tasks cleared', { theme: theme === 'dark' ? 'dark' : 'light' })
+
+    try {
+      await clearCompletedTasks()
+      setTasks((currentTasks) => currentTasks.filter((task) => !task.completed))
+      toast.success('Completed tasks cleared', { theme: theme === 'dark' ? 'dark' : 'light' })
+    } catch (error) {
+      toast.error('Unable to clear completed tasks', { theme: theme === 'dark' ? 'dark' : 'light' })
+    }
   }
 
   const handleThemeToggle = () => {
@@ -225,7 +245,11 @@ function App() {
     setTasks((currentTasks) => {
       const oldIndex = currentTasks.findIndex((item) => item.id === active.id)
       const newIndex = currentTasks.findIndex((item) => item.id === over.id)
-      return arrayMove(currentTasks, oldIndex, newIndex)
+      const updatedTasks = arrayMove(currentTasks, oldIndex, newIndex)
+      reorderTasks(updatedTasks.map((task) => task.id)).catch(() => {
+        toast.error('Unable to save task order', { theme: theme === 'dark' ? 'dark' : 'light' })
+      })
+      return updatedTasks
     })
   }
 
